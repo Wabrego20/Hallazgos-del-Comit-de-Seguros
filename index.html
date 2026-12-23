@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel de Hallazgos | Comité de Seguros</title>
+<style>
+:root{--bg:#f3f5f9;--ink:#182230;--muted:#687386;--navy:#142b4a;--blue:#2764a5;--line:#e3e8ef;--white:#fff;--green:#16845b;--amber:#c17b12;--red:#bd4141}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 "Segoe UI",Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#10243e,#1d4771);color:#fff;padding:26px max(22px,calc((100% - 1180px)/2))}
+header .eyebrow{font-size:12px;letter-spacing:1.7px;text-transform:uppercase;opacity:.78}h1{margin:6px 0;font-size:clamp(23px,4vw,34px)}header p{margin:0;color:#d5e2f1}
+main{max-width:1180px;margin:24px auto;padding:0 18px 50px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+button,.filelabel{border:0;border-radius:9px;padding:10px 14px;font-weight:650;cursor:pointer;font-size:13px}.primary{background:var(--blue);color:white}.light{background:white;color:var(--navy);border:1px solid var(--line)}.danger{background:#fff0f0;color:#a12e2e}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}.metric,.panel{background:var(--white);border:1px solid var(--line);border-radius:14px;box-shadow:0 3px 14px #1b2d4210}
+.metric{padding:17px}.metric span{font-size:12px;color:var(--muted)}.metric strong{display:block;font-size:29px;margin-top:4px;color:var(--navy)}.metric small{color:var(--muted)}
+.columns{display:grid;grid-template-columns:1.05fr 1.4fr;gap:16px}.panel{padding:19px;margin-bottom:16px}.panel h2{font-size:17px;margin:0 0 5px}.sub{color:var(--muted);font-size:12px;margin:0 0 16px}
+label{display:block;font-size:12px;font-weight:650;color:#4b586a;margin:0 0 5px}input,select,textarea{width:100%;border:1px solid #d7dee8;border-radius:8px;padding:10px;background:#fff;color:var(--ink);font:inherit;font-size:13px}textarea{min-height:65px;resize:vertical}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.wide{grid-column:1/-1}.formactions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+.chartwrap{height:310px;position:relative}canvas{width:100%;height:100%;display:block}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:7px}.dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.filters>*{max-width:220px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:650;background:#f8fafc}td strong{color:var(--navy)}.pill{display:inline-block;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:700}.Alta{background:#ffeded;color:#ae3434}.Media{background:#fff4df;color:#94600b}.Baja{background:#e9f6ef;color:#176d4b}.Abierto{background:#edf3fc;color:#315e9b}.En.proceso{background:#fff4df;color:#94600b}.Cerrado{background:#e9f6ef;color:#176d4b}
+.empty{padding:28px;text-align:center;color:var(--muted)}.tablebox{overflow:auto}.foot{color:var(--muted);font-size:11px;text-align:center;margin-top:14px}
+@media(max-width:820px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}@media(max-width:480px){.formgrid{grid-template-columns:1fr}.wide{grid-column:auto}.metric strong{font-size:24px}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Herramienta de control y seguimiento</div><h1>Panel de Hallazgos del Comité de Seguros</h1><p>Registro, clasificación, seguimiento y visualización de oportunidades de mejora.</p></header>
+<main>
+<div class="toolbar"><button class="primary" onclick="document.getElementById('descripcion').focus()">＋ Registrar hallazgo</button><button class="light" onclick="exportCSV()">↓ Exportar CSV</button><button class="light" onclick="window.print()">Imprimir informe</button><button class="danger" onclick="resetAll()">Restablecer datos de ejemplo</button></div>
+<section class="grid">
+<div class="metric"><span>Total de hallazgos</span><strong id="total">0</strong><small>Registros contabilizados</small></div>
+<div class="metric"><span>Abiertos</span><strong id="open">0</strong><small>Pendientes de atención</small></div>
+<div class="metric"><span>En proceso</span><strong id="progress">0</strong><small>Con acciones en curso</small></div>
+<div class="metric"><span>Cerrados</span><strong id="closed">0</strong><small>Con seguimiento completado</small></div>
+</section>
+<div class="columns">
+<div>
+<section class="panel"><h2>Registrar / actualizar hallazgo</h2><p class="sub">Completa los datos y guarda el registro. Los campos numéricos permiten introducir cantidades como X = 26 o A = 10.</p>
+<form id="findingForm">
+<input type="hidden" id="editId">
+<div class="formgrid">
+<div class="wide"><label for="descripcion">Hallazgo / situación identificada *</label><input id="descripcion" required placeholder="Ej. Pólizas con documentación incompleta"></div>
+<div><label for="categoria">Categoría</label><select id="categoria"><option>Documentación</option><option>Cobertura y pólizas</option><option>Facturación y cobros</option><option>Saldos deudores</option><option>Conciliación</option><option>Controles internos</option><option>Procedimientos</option><option>Datos y sistemas</option><option>Atención y reclamos</option><option>Renovaciones y vencimientos</option><option> Cumplimiento</option><option>Otros</option></select></div>
+<div><label for="area">Área responsable</label><input id="area" placeholder="Ej. Seguros / Contabilidad"></div>
+<div><label for="variable">Variable / código</label><input id="variable" placeholder="Ej. X, A, B"></div>
+<div><label for="cantidad">Cantidad / valor</label><input id="cantidad" type="number" min="0" step="any" value="0"></div>
+<div><label for="prioridad">Prioridad</label><select id="prioridad"><option>Alta</option><option selected>Media</option><option>Baja</option></select></div>
+<div><label for="estado">Estado</label><select id="estado"><option>Abierto</option><option>En proceso</option><option>Cerrado</option></select></div>
+<div><label for="fecha">Fecha de identificación</label><input id="fecha" type="date"></div>
+<div class="wide"><label for="accion">Recomendación / acción correctiva</label><textarea id="accion" placeholder="Indica qué debe corregirse y cómo se verificará."></textarea></div>
+<div><label for="responsable">Responsable de seguimiento</label><input id="responsable" placeholder="Nombre o cargo"></div>
+<div><label for="plazo">Fecha compromiso</label><input id="plazo" type="date"></div>
+</div><div class="formactions"><button class="primary" type="submit">Guardar hallazgo</button><button class="light" type="button" onclick="clearForm()">Limpiar</button></div>
+</form></section>
+<section class="panel"><h2>Resumen por categoría</h2><p class="sub">Cantidad acumulada según la categoría de cada registro.</p><div class="chartwrap"><canvas id="categoryChart"></canvas></div></section>
+</div>
+<div>
+<section class="panel"><h2>Gráfica de barras — cantidades</h2><p class="sub">Se actualiza automáticamente al guardar, editar o eliminar un registro. Cada barra representa la suma de los valores numéricos.</p><div class="chartwrap"><canvas id="barChart"></canvas></div><div class="legend"><span><i class="dot" style="background:#2764a5"></i>Cantidad registrada</span></div></section>
+<section class="panel"><h2>Hallazgos por prioridad</h2><p class="sub">Distribución del número de registros por nivel de prioridad.</p><div class="chartwrap" style="height:220px"><canvas id="priorityChart"></canvas></div></section>
+</div></div>
+<section class="panel"><h2>Listado y seguimiento de hallazgos</h2><div class="filters"><input id="search" placeholder="Buscar hallazgo, área o responsable..." oninput="render()"><select id="filterStatus" onchange="render()"><option value="">Todos los estados</option><option>Abierto</option><option>En proceso</option><option>Cerrado</option></select><select id="filterPriority" onchange="render()"><option value="">Todas las prioridades</option><option>Alta</option><option>Media</option><option>Baja</option></select></div><div class="tablebox"><table><thead><tr><th>Hallazgo</th><th>Categoría / área</th><th>Variable</th><th>Cantidad</th><th>Prioridad</th><th>Estado</th><th>Responsable / plazo</th><th>Acciones</th></tr></thead><tbody id="rows"></tbody></table><div id="empty" class="empty" hidden>No hay hallazgos que coincidan con los filtros.</div></div></section>
+<p class="foot">Prototipo local: los datos se guardan en el navegador de este dispositivo. No sustituye el expediente oficial ni constituye por sí solo una auditoría.</p>
+</main>
+<script>
+const seed=[
+{id:1,descripcion:"Expedientes de pólizas con documentos pendientes",categoria:"Documentación",area:"Seguros",variable:"X",cantidad:26,prioridad:"Alta",estado:"Abierto",fecha:"2026-12-01",accion:"Completar y validar los expedientes.",responsable:"Unidad de Seguros",plazo:"2027-01-15"},
+{id:2,descripcion:"Diferencias identificadas en saldos deudores",categoria:"Saldos deudores",area:"Contabilidad",variable:"A",cantidad:10,prioridad:"Media",estado:"En proceso",fecha:"2026-12-03",accion:"Conciliar saldos y documentar ajustes.",responsable:"Contabilidad",plazo:"2027-01-10"},
+{id:3,descripcion:"Cobros sin evidencia de aplicación",categoria:"Facturación y cobros",area:"Cobros",variable:"B",cantidad:7,prioridad:"Alta",estado:"Abierto",fecha:"2026-12-05",accion:"Verificar recibos y aplicación.",responsable:"Cobros",plazo:"2027-01-08"},
+{id:4,descripcion:"Renovaciones próximas sin alerta documentada",categoria:"Renovaciones y vencimientos",area:"Seguros",variable:"C",cantidad:14,prioridad:"Baja",estado:"Cerrado",fecha:"2026-12-06",accion:"Implementar control de vencimientos.",responsable:"Seguros",plazo:"2026-12-20"}
+];
+let data;try{data=JSON.parse(localStorage.getItem("comiteHallazgosV1"))||seed}catch(e){data=seed}
+const $=id=>document.getElementById(id);$("fecha").value=new Date().toISOString().slice(0,10);
+function persist(){localStorage.setItem("comiteHallazgosV1",JSON.stringify(data));render()}
+function clearForm(){$("findingForm").reset();$("editId").value="";$("fecha").value=new Date().toISOString().slice(0,10);$("cantidad").value=0}
+$("findingForm").addEventListener("submit",e=>{e.preventDefault();let id=$("editId").value;let item={id:id?Number(id):Date.now(),descripcion:$("descripcion").value.trim(),categoria:$("categoria").value,area:$("area").value.trim(),variable:$("variable").value.trim()||"—",cantidad:Math.max(0,Number($("cantidad").value)||0),prioridad:$("prioridad").value,estado:$("estado").value,fecha:$("fecha").value,accion:$("accion").value.trim(),responsable:$("responsable").value.trim(),plazo:$("plazo").value};if(id){data=data.map(x=>x.id===Number(id)?item:x)}else data.push(item);persist();clearForm()});
+function edit(id){let x=data.find(v=>v.id===id);if(!x)return;$("editId").value=x.id;["descripcion","categoria","area","variable","cantidad","prioridad","estado","fecha","accion","responsable","plazo"].forEach(k=>$(k).value=x[k]??"");$("descripcion").focus();window.scrollTo({top:0,behavior:"smooth"})}
+function del(id){if(confirm("¿Eliminar este hallazgo?")){data=data.filter(x=>x.id!==id);persist()}}
+function render(){let q=$("search").value.toLowerCase(),s=$("filterStatus").value,p=$("filterPriority").value;let filtered=data.filter(x=>(!s||x.estado===s)&&(!p||x.prioridad===p)&&[x.descripcion,x.area,x.responsable,x.categoria,x.variable].join(" ").toLowerCase().includes(q));$("total").textContent=data.length;$("open").textContent=data.filter(x=>x.estado==="Abierto").length;$("progress").textContent=data.filter(x=>x.estado==="En proceso").length;$("closed").textContent=data.filter(x=>x.estado==="Cerrado").length;$("rows").innerHTML=filtered.map(x=>`<tr><td><strong>${esc(x.descripcion)}</strong><div class="sub">${esc(x.fecha||"")}</div><div class="sub">${esc(x.accion||"")}</div></td><td>${esc(x.categoria)}<div class="sub">${esc(x.area)}</div></td><td>${esc(x.variable)}</td><td><strong>${fmt(x.cantidad)}</strong></td><td><span class="pill ${x.prioridad}">${x.prioridad}</span></td><td><span class="pill ${x.estado.replace(" ",".")}">${x.estado}</span></td><td>${esc(x.responsable)}<div class="sub">${esc(x.plazo||"Sin plazo")}</div></td><td><button class="light" onclick="edit(${x.id})">Editar</button> <button class="danger" onclick="del(${x.id})">Eliminar</button></td></tr>`).join("");$("empty").hidden=filtered.length>0;drawAll()}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function fmt(n){return Number(n||0).toLocaleString("es-PA")}
+function chart(id,labels,values,color){let c=$(id),ctx=c.getContext("2d"),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);let left=37,right=12,top=15,bottom=48,iw=w-left-right,ih=h-top-bottom,max=Math.max(1,...values),step=iw/Math.max(labels.length,1);ctx.font="11px Segoe UI";ctx.textAlign="right";ctx.fillStyle="#718096";for(let i=0;i<=4;i++){let y=top+ih-i*ih/4;ctx.strokeStyle="#e8edf3";ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(fmt(max*i/4),left-7,y+4)}values.forEach((v,i)=>{let bh=v/max*ih,x=left+i*step+step*.19;ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,top+ih-bh,Math.max(4,step*.62),bh,4);ctx.fill();ctx.fillStyle="#4d596b";ctx.textAlign="center";let lab=String(labels[i]);if(lab.length>16)lab=lab.slice(0,14)+"…";ctx.fillText(lab,x+step*.31,top+ih+17);ctx.fillStyle="#25364b";ctx.font="bold 10px Segoe UI";ctx.fillText(fmt(v),x+step*.31,Math.max(10,top+ih-bh-6));ctx.font="11px Segoe UI"})}
+function drawAll(){let cats=[...new Set(data.map(x=>x.categoria))];chart("barChart",data.map(x=>x.variable+" · "+x.categoria),data.map(x=>x.cantidad),"#2764a5");chart("categoryChart",cats,cats.map(c=>data.filter(x=>x.categoria===c).reduce((a,x)=>a+x.cantidad,0)),"#16845b");chart("priorityChart",["Alta","Media","Baja"],["Alta","Media","Baja"].map(p=>data.filter(x=>x.prioridad===p).length),"#c17b12")}
+function exportCSV(){let cols=["descripcion","categoria","area","variable","cantidad","prioridad","estado","fecha","accion","responsable","plazo"];let csv=[cols.join(","),...data.map(x=>cols.map(k=>'"'+String(x[k]??"").replace(/"/g,'""')+'"').join(","))].join("\r\n");let a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8;"}));a.download="hallazgos_comite_seguros.csv";a.click();URL.revokeObjectURL(a.href)}
+function resetAll(){if(confirm("Se reemplazarán los registros actuales por los datos de ejemplo. ¿Continuar?")){data=seed.map(x=>({...x}));persist();clearForm()}}
+render();window.addEventListener("resize",drawAll);
+</script></body></html>
